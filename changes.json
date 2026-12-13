@@ -1,0 +1,713 @@
+{
+  "CMakeLists.txt": {
+    "before": "da0fb99a80efc4fc5c2a17fecd4feb5acd0bae5e3abf69670a0e0ee576fc2fae",
+    "after": "4880148fd700c98b1e895a5f09894196b889f8836377696a03714d6195d3afda",
+    "edits": [
+      [
+        3,
+        3,
+        "\noption(SRR2_STEAM_FRAME \"Steam Frame standalone Vulkan APK\" OFF)\nif(SRR2_STEAM_FRAME)\n    if(NOT ANDROID OR NOT ANDROID_ABI STREQUAL \"arm64-v8a\")\n        message(FATAL_ERROR \"The Steam Frame target requires Android arm64-v8a\")\n    endif()\n    set_property(GLOBAL PROPERTY JOB_POOLS frame_build=2)\n    set(CMAKE_JOB_POOL_COMPILE frame_build)\n    set(CMAKE_JOB_POOL_LINK frame_build)\n    add_compile_definitions(SRR2_STEAM_FRAME=1)\n    include_directories(BEFORE \"${SRR2_FRAME_XR}\")\n    include_directories(\"${CMAKE_SOURCE_DIR}/tools/steam_frame\")\n    add_library(frame_movies INTERFACE)\n    target_include_directories(frame_movies INTERFACE \"${SRR2_FRAME_FFMPEG}/include\")\n    foreach(lib avformat avcodec swscale swresample avutil)\n        target_link_libraries(frame_movies INTERFACE \"${SRR2_FRAME_FFMPEG}/lib/lib${lib}.a\")\n    endforeach()\nendif()\n"
+      ],
+      [
+        243,
+        244,
+        "\telseif(NOT SRR2_STEAM_FRAME)\n"
+      ]
+    ],
+    "script": false
+  },
+  "android-project/app/build.gradle": {
+    "before": "a7aa3e8b3357da9b7d6d0932c7c9c37a8fea9e38f26cd3c2ae6ba0f527e24ca8",
+    "after": "7a52fa19f20f43c67585e012a6cb0ec109ddc229be66a7ce8ff74477d11c54b8",
+    "edits": [
+      [
+        4,
+        4,
+        "// The Frame task uses the bundled movie decoders and a pinned XR loader.\ndef frameRoot = providers.gradleProperty('frameRoot').orNull\n"
+      ],
+      [
+        7,
+        8,
+        "    ndkVersion = frameRoot ? \"27.2.12479018\" : \"28.2.13676358\"\n"
+      ],
+      [
+        11,
+        12,
+        "        minSdkVersion (frameRoot ? 30 : 24)\n"
+      ],
+      [
+        18,
+        19,
+        "                arguments (frameRoot ? \"-DANDROID_PLATFORM=android-30\" : \"-DANDROID_PLATFORM=android-24\"),\n"
+      ],
+      [
+        24,
+        25,
+        "                        \"-DSRR2_VR_RENDERER=${frameRoot ? 'VULKAN' : (project.findProperty('vrRenderer') ?: 'VULKAN')}\"\n"
+      ],
+      [
+        32,
+        32,
+        "        if (frameRoot) {\n            ndk { abiFilters 'arm64-v8a' }\n        }\n"
+      ],
+      [
+        45,
+        46,
+        "        prefab = !frameRoot\n"
+      ],
+      [
+        59,
+        59,
+        "        }\n        if (frameRoot) {\n            frame {\n                initWith release\n                applicationIdSuffix \".frame\"\n                matchingFallbacks = ['release']\n                externalNativeBuild {\n                    cmake {\n                        arguments \"-DSRR2_STEAM_FRAME=ON\",\n                            \"-DSRR2_FRAME_FFMPEG=${frameRoot}/ffmpeg/install\",\n                            \"-DSRR2_FRAME_XR=${frameRoot}/xr/prefab/modules/headers/include\"\n                        targets \"main\"\n                    }\n                }\n            }\n"
+      ],
+      [
+        99,
+        101,
+        "    if (frameRoot) {\n        frameImplementation files(\"${frameRoot}/openxr.aar\")\n    } else {\n        implementation 'com.fpliu.ndk.pkg.prefab.android.21:ffmpeg:6.0'\n        implementation 'org.khronos.openxr:openxr_loader_for_android:1.1.61'\n    }\n"
+      ]
+    ],
+    "script": false
+  },
+  "android-project/app/src/frame/AndroidManifest.xml": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "2a7d0fe5776d3934304ab3431311eb429a3c3cd80c68d81daaee73a4af2b06af",
+    "edits": [
+      [
+        0,
+        0,
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n          xmlns:tools=\"http://schemas.android.com/tools\">\n    <uses-feature tools:node=\"removeAll\" />\n    <uses-permission android:name=\"com.oculus.permission.BODY_TRACKING\" tools:node=\"remove\"/>\n    <application android:requestLegacyExternalStorage=\"true\">\n        <meta-data android:name=\"com.oculus.supportedDevices\" tools:node=\"remove\"/>\n        <meta-data android:name=\"com.oculus.ossplash\" tools:node=\"remove\"/>\n        <activity android:name=\"com.simpsonsHitAndRun.vr.SimpsonsActivity\" tools:node=\"replace\"\n                  android:label=\"@string/app_name\" android:exported=\"true\"\n                  android:launchMode=\"singleInstance\" android:screenOrientation=\"landscape\"\n                  android:configChanges=\"layoutDirection|locale|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\"/>\n                <category android:name=\"android.intent.category.LAUNCHER\"/>\n            </intent-filter>\n            <meta-data android:name=\"shar.steam_frame\" android:value=\"true\"/>\n        </activity>\n    </application>\n</manifest>\n"
+      ]
+    ],
+    "script": false
+  },
+  "android-project/app/src/main/java/com/c4rlox/simpsons/SimpsonsActivity.java": {
+    "before": "7d5e9485099d3fdf46497f5dbcbb1871e6714f7ca5ff019dc827143870d3d9be",
+    "after": "cde1bb12f7bf03fcac8bc799bbdc939824dc5f8f98d839b8b6c531cdaa577881",
+    "edits": [
+      [
+        20,
+        21,
+        "        // Lepton exposes the host Documents directory without a Settings app.\n        if (!getPackageName().endsWith(\".frame\")) {\n            requestGameStorageAccess();\n        }\n"
+      ]
+    ],
+    "script": false
+  },
+  "android-project/app/src/main/java/org/libsdl/app/SDLActivity.java": {
+    "before": "42a6802fc929e791fe495d7ae5c00a63dfe5bddf69855f59c5d4945460a0d42e",
+    "after": "1c85000c6c2a51e5dcca8f4a49602171c7eab58ef8aea390b2683b53921cbe5a",
+    "edits": [
+      [
+        2042,
+        2042,
+        "       if (SDL.getContext().getPackageName().endsWith(\".frame\")) return;\n"
+      ],
+      [
+        2043,
+        2043,
+        "       if (mClipMgr == null) return;\n"
+      ],
+      [
+        2047,
+        2048,
+        "       return mClipMgr != null && mClipMgr.hasPrimaryClip();\n"
+      ],
+      [
+        2051,
+        2051,
+        "        if (mClipMgr == null) return null;\n"
+      ],
+      [
+        2065,
+        2065,
+        "       if (mClipMgr == null) return;\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/CMakeLists.txt": {
+    "before": "4fdb72c4d93d1c650be642402f1361b95d811bca5479b870fb52a8efe81b3ee9",
+    "after": "f1168774661f20809877a180e324f0a998e487a4bb2bbd7bbe1ef292f75943a7",
+    "edits": [
+      [
+        745,
+        746,
+        "    if(SRR2_STEAM_FRAME)\n        # Match the PC game's -1 char sentinels in culling and dialogue.\n        target_compile_options(${SRR2_TARGET} PRIVATE -fsigned-char)\n        # ARM64 FFmpeg NEON uses direct references to its own transform tables.\n        # Keep those static archive symbols local to libmain.so.\n        target_link_options(${SRR2_TARGET} PRIVATE\n            \"-Wl,--exclude-libs,libavformat.a:libavcodec.a:libswscale.a:libswresample.a:libavutil.a\")\n        target_link_libraries(${SRR2_TARGET} frame_movies)\n    elseif(ANDROID)\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/data/config/androidconfigurationmanager.cpp": {
+    "before": "1c5cad54195147fe1d95be7ee0ea3410f283950035fead19107f5f7241731b6f",
+    "after": "102ca06c5182a861607b5ecb7bc76c4630e159c67fc7ea4c7b3bca2139baa5a0",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#endif\n"
+      ],
+      [
+        181,
+        181,
+        "#ifdef SRR2_STEAM_FRAME\n    const char* basePath = SHAR_FRAME_ROOT;\n#else\n"
+      ],
+      [
+        182,
+        182,
+        "#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/main/win32main.cpp": {
+    "before": "28c579e4e5517584034b1ad71bcd5285cac6482ed25ff001b1a79317458b12ac",
+    "after": "181827706478393d40bb84bf07333503610503e339b570953974adcf421ab0e1",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#include <frame_check.h>\n#endif\n"
+      ],
+      [
+        55,
+        55,
+        "#ifdef SRR2_STEAM_FRAME\n    SHAR_FRAME_ROOT \"/SimpsonsVR.log\"\n#else\n"
+      ],
+      [
+        58,
+        58,
+        "#endif\n"
+      ],
+      [
+        242,
+        242,
+        "#endif\n#ifdef SRR2_STEAM_FRAME\n    if (SharOpenXR::StartFrameCheck()) CommandLineOptions::HandleOption(\"SKIPFE\");\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/presentation/gui/bootup/guimanagerlanguage.cpp": {
+    "before": "dbbc65dd4d461adc769027608ad481afeac1ce2540e3adbd6e32c947504a52fc",
+    "after": "f271c2920ef603fdddd47fdcd30fed777ea247846bac8b8387da85fed468e92a",
+    "edits": [
+      [
+        32,
+        32,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#include <unistd.h>\n#endif\n"
+      ],
+      [
+        244,
+        244,
+        "#ifdef SRR2_STEAM_FRAME\n    // The English DVD only supplies dialog.rcf. Skip the PAL selector when\n    // no alternative dialogue is installed. Keep it for multilingual discs.\n    if (access(SHAR_FRAME_ROOT \"/dialog.rcf\", R_OK) == 0 &&\n        access(SHAR_FRAME_ROOT \"/dialogf.rcf\", R_OK) != 0 &&\n        access(SHAR_FRAME_ROOT \"/dialogg.rcf\", R_OK) != 0 &&\n        access(SHAR_FRAME_ROOT \"/dialogi.rcf\", R_OK) != 0 &&\n        access(SHAR_FRAME_ROOT \"/dialogs.rcf\", R_OK) != 0) {\n        CGuiTextBible::SetCurrentLanguage(Scrooby::XL_ENGLISH);\n        return true;\n    }\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/presentation/gui/frontend/guiscreendisplay.cpp": {
+    "before": "711d0b660b9c7477f9950b714c90fafe04070672991b0eb4d8f6b7a099a3be65",
+    "after": "15a939eea8feeec76674ab1e6f9ad9752a0277e28ed401ed29875b05310478ed",
+    "edits": [
+      [
+        131,
+        131,
+        "#ifdef SRR2_STEAM_FRAME\n        // SteamVR chooses the rate before launch. The eye buffers are fixed.\n        if(i==MENU_ITEM_REFRESH_RATE || i==MENU_ITEM_RENDER_SCALE)\n            m_pMenu->SetMenuItemEnabled(i,false);\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/render/RenderManager/RenderManager.cpp": {
+    "before": "66862824b36795efdd91a8dec8c3a387e1d39f6d86ca3cbb3121d6d1daae9e45",
+    "after": "e6a15e7528c34208c1afe90ae2f6ce3d3f919ab285cc8a2732fb793f3a77f9c6",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <SDL_log.h>\n#endif\n"
+      ],
+      [
+        861,
+        861,
+        "#ifdef SRR2_STEAM_FRAME\n    static int lastContext = -1;\n    if (lastContext != int(currentXrContext)) {\n        lastContext = int(currentXrContext);\n        SDL_Log(\"Frame context %s (%d)\", currentXrContext == CONTEXT_GAMEPLAY ? \"gameplay\" :\n                currentXrContext == CONTEXT_FRONTEND ? \"frontend\" :\n                currentXrContext == CONTEXT_LOADING_GAMEPLAY ? \"loading\" : \"other\", lastContext);\n    }\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/sound/soundrenderer/soundrenderingmanager.cpp": {
+    "before": "d0d143f08ead1bddbd256e65a0cbec454045a74873eea9c55e5644ed74b24c25",
+    "after": "fa7c232be12d0602600bd49cc40618654a0ba9bef9f6a36cac2512160aa865c2",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#else\n#define SHAR_GAME_ROOT \"/storage/emulated/0/SimpsonsHitRun\"\n#endif\n"
+      ],
+      [
+        828,
+        829,
+        "              SHAR_GAME_ROOT \"/%s\", cementFileName );\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/openxr_shared_settings.cpp": {
+    "before": "13b8909f6291bdc1910378301c45facf04847ebcceb853476e4e3a7d060863be",
+    "after": "2e2893b1dbb89a9931e7a974728a52454be88aaf6cdcaec2fc204fa9876acf69",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#endif\n"
+      ],
+      [
+        22,
+        23,
+        "#if defined(SRR2_STEAM_FRAME)\n    char* path=SDL_strdup(SHAR_FRAME_ROOT \"/\");\n#elif defined(SRR2_OPENXR_PLATFORM_WIN32)\n"
+      ],
+      [
+        70,
+        70,
+        "#ifndef SRR2_STEAM_FRAME\n"
+      ],
+      [
+        72,
+        72,
+        "#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/openxr_shared_state.cpp": {
+    "before": "464fbf66635a9fb60ae461831ded23c4291c6e8a40769dded98340a8fe600365",
+    "after": "2d45d40b29d5d07a692a8650d5911b4856c9a7252e830da9d3da9bf730134900",
+    "edits": [
+      [
+        27,
+        27,
+        "#ifdef SRR2_STEAM_FRAME\n    // Start with the original materials and lighting. The Quest quality\n    // presets spend most of the 8.33 ms budget on optional passes.\n    csmEnabled=enhancedMaterialsEnabled=gtaoEnabled=false;\n    enhancedMaterialModel=vehicleLightMode=0;\n    volumetricLightEnabled=hdrEnabled=false;\n    refreshRate=120.0f;\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/openxr_shared_vehicle.cpp": {
+    "before": "642853ad461305420c6ce7054a795b9a00d256b1c020ae0b90136726ad12c786",
+    "after": "180c47d231f7d2d60eaa6d43a6a8af5d1534a05c73f2b650ab349a62aab0f437",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#endif\n"
+      ],
+      [
+        36,
+        36,
+        "#ifdef SRR2_STEAM_FRAME\n    return SHAR_FRAME_ROOT \"/wheeloffsets.cfg\";\n#else\n"
+      ],
+      [
+        38,
+        38,
+        "#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/openxrmanager.cpp": {
+    "before": "65c297ad621fcbd5b40c5bfcca7dc47fd6983675bf8860bd9256fdc05dde97a6",
+    "after": "a660987dd774b8133e45ba5f8f30b63126efb19173b9849d384c4e9bd8e9e3ac",
+    "edits": [
+      [
+        35,
+        35,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#include <frame_check.h>\n#include <frame_readback.h>\n#include <sys/stat.h>\n#include <ctime>\n#include <unistd.h>\n#endif\n"
+      ],
+      [
+        136,
+        136,
+        "#ifdef SRR2_STEAM_FRAME\n    bool frameProfileEnabled;\n    PFN_xrGetCurrentInteractionProfile GetCurrentInteractionProfile;\n    PFN_xrPathToString PathToString;\n#endif\n"
+      ],
+      [
+        332,
+        332,
+        "#ifdef SRR2_STEAM_FRAME\nstatic Uint64 checkDeadline;\nstatic unsigned checkedWorldFrames;\nstatic bool eyesVerified;\nstatic bool submittedWorld;\nstatic bool stereoProbe;\n\nstatic void CheckDeadline()\n{\n    if (checkDeadline && (SDL_GetTicks64() >= checkDeadline ||\n        (stereoProbe && g.sessionState >= XR_SESSION_STATE_VISIBLE))) {\n        XRLOG(\"Frame check stopped state=%d worldFrames=%u\", int(g.sessionState), checkedWorldFrames);\n        _exit(2);\n    }\n}\n#endif\n"
+      ],
+      [
+        532,
+        532,
+        "#if defined(SRR2_STEAM_FRAME)\n        const uint32_t nativeWidth=2160;\n        const uint32_t nativeHeight=2160;\n        if(configs[i].maxImageRectWidth < nativeWidth || configs[i].maxImageRectHeight < nativeHeight)\n        {\n            XRERR(\"Frame eye %u cannot create 2160x2160 (maximum %ux%u)\",i,\n                configs[i].maxImageRectWidth,configs[i].maxImageRectHeight);\n            return false;\n        }\n#else\n"
+      ],
+      [
+        537,
+        537,
+        "#endif\n"
+      ],
+      [
+        560,
+        560,
+        "#ifdef SRR2_STEAM_FRAME\n        if (checkDeadline) ci.usageFlags |= XR_SWAPCHAIN_USAGE_TRANSFER_SRC_BIT;\n#endif\n"
+      ],
+      [
+        576,
+        577,
+        "        const XrResult created=g.CreateSwapchain(g.session, &ci, &e.swapchain);\n        if (XR_FAILED(created)) { XRERR(\"eye swapchain failed (%d)\",int(created));return false; }\n"
+      ],
+      [
+        769,
+        769,
+        "#ifdef SRR2_STEAM_FRAME\n    // Keep the shared console actions. These three buttons move between hands\n    // on Frame, and Index has A/B on both controllers instead of X/Y.\n    auto suggest=[&](const char* profile,const char* attack,const char* use,const char* menu){\n        for(unsigned i=0;i<SharOpenXR::VR_ACTION_COUNT;++i) {\n            switch (commonBindings[i].action) {\n                case SharOpenXR::VR_ACTION_ATTACK: bindings[i].binding=path(attack);break;\n                case SharOpenXR::VR_ACTION_USE: bindings[i].binding=path(use);break;\n                case SharOpenXR::VR_ACTION_MENU: bindings[i].binding=path(menu);break;\n                default:break;\n            }\n        }\n        suggested.interactionProfile=path(profile);\n        suggested.countSuggestedBindings=commonBindingCount;\n        suggested.suggestedBindings=bindings;\n        const XrResult result=g.SuggestInteractionProfileBindings(g.instance,&suggested);\n        XRLOG(\"bindings %s result=%d\",profile,int(result));\n        return XR_SUCCEEDED(result);\n    };\n    bool accepted=false;\n    if (g.frameProfileEnabled)\n        accepted=suggest(\"/interaction_profiles/valve/frame_controller_valve\",\n            \"/user/hand/right/input/x/click\",\"/user/hand/right/input/y/click\",\"/user/hand/right/input/menu/click\");\n    accepted=suggest(\"/interaction_profiles/valve/index_controller\",\n        \"/user/hand/left/input/a/click\",\"/user/hand/left/input/b/click\",\"/user/hand/left/input/trackpad/force\") || accepted;\n    return suggest(\"/interaction_profiles/oculus/touch_controller\",\n        \"/user/hand/left/input/x/click\",\"/user/hand/left/input/y/click\",\"/user/hand/left/input/menu/click\") || accepted;\n#else\n"
+      ],
+      [
+        775,
+        775,
+        "#endif\n"
+      ],
+      [
+        966,
+        966,
+        "#ifndef SRR2_STEAM_FRAME\n"
+      ],
+      [
+        969,
+        969,
+        "#endif\n"
+      ],
+      [
+        973,
+        973,
+        "#ifndef SRR2_STEAM_FRAME\n"
+      ],
+      [
+        977,
+        977,
+        "#endif\n"
+      ],
+      [
+        1080,
+        1080,
+        "#ifdef SRR2_STEAM_FRAME\n    g.frameProfileEnabled=hasExtension(\"XR_VALVE_frame_controller_interaction\");\n    if(g.frameProfileEnabled)extensions.push_back(\"XR_VALVE_frame_controller_interaction\");\n    const char* optionalExtensions[]={XR_KHR_COMPOSITION_LAYER_COLOR_SCALE_BIAS_EXTENSION_NAME};\n#else\n"
+      ],
+      [
+        1095,
+        1095,
+        "#endif\n"
+      ],
+      [
+        1114,
+        1114,
+        "#ifdef SRR2_STEAM_FRAME\n    ci.applicationInfo.apiVersion=XR_MAKE_VERSION(1,0,0);\n#endif\n"
+      ],
+      [
+        1133,
+        1133,
+        "#ifdef SRR2_STEAM_FRAME\n    LOAD_XR(GetCurrentInteractionProfile); LOAD_XR(PathToString);\n#endif\n"
+      ],
+      [
+        1170,
+        1171,
+        "#if defined(XR_FB_body_tracking) && !defined(SRR2_STEAM_FRAME)\n"
+      ],
+      [
+        1212,
+        1212,
+        "#ifndef SRR2_STEAM_FRAME\n"
+      ],
+      [
+        1232,
+        1232,
+        "#endif\n#ifndef SRR2_STEAM_FRAME\n"
+      ],
+      [
+        1248,
+        1248,
+        "#endif\n"
+      ],
+      [
+        1251,
+        1251,
+        "    XRLOG(\"controller actions attached\");\n"
+      ],
+      [
+        1277,
+        1278,
+        "    XRLOG(\"initialized: Vulkan stereo array, multiview=%d\",int(gVulkanContext.IsMultiviewSupported()));\n"
+      ],
+      [
+        1345,
+        1345,
+        "#ifdef SRR2_STEAM_FRAME\n        if(ev.type==XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED) {\n            for(XrPath hand : {g.leftHand,g.rightHand}) {\n                XrInteractionProfileState profile={XR_TYPE_INTERACTION_PROFILE_STATE};\n                char name[XR_MAX_PATH_LENGTH]={};uint32_t len=0;\n                if(XR_SUCCEEDED(g.GetCurrentInteractionProfile(g.session,hand,&profile)) &&\n                   profile.interactionProfile && XR_SUCCEEDED(g.PathToString(g.instance,\n                       profile.interactionProfile,sizeof(name),&len,name)))\n                    XRLOG(\"%s profile %s\",hand==g.leftHand?\"left\":\"right\",name);\n            }\n        }\n#endif\n"
+      ],
+      [
+        1348,
+        1348,
+        "#ifdef SRR2_STEAM_FRAME\n        CheckDeadline();\n#endif\n"
+      ],
+      [
+        1351,
+        1351,
+        "\n#ifdef SRR2_STEAM_FRAME\nbool StartFrameCheck()\n{\n    const char* marker = SHAR_FRAME_ROOT \"/.frame-check\";\n    FILE* file = fopen(marker, \"r\");\n    if (!file) return false;\n    char mode[16] = {};\n    struct stat info = {};\n    const bool valid = fstat(fileno(file), &info) == 0 && fscanf(file, \"%15s\", mode) == 1;\n    fclose(file);\n    const double age = difftime(time(nullptr), info.st_mtime);\n    if (unlink(marker) || !valid || age < 0 || age > 60) return false;\n    if (!strcmp(mode, \"level\")) {\n        checkDeadline = SDL_GetTicks64() + 35000;\n        XRLOG(\"Frame check level, using runtime views and pacing\");\n        return true;\n    }\n    if (strcmp(mode, \"stereo\")) return false;\n    stereoProbe = true;\n    checkDeadline = SDL_GetTicks64() + 12000;\n    XRLOG(\"Frame check stereo, standalone\");\n    if (!Initialize()) _exit(2);\n    while (true) {\n        PollEvents();\n        CheckDeadline();\n        if (!g.running) { SDL_Delay(5); continue; }\n        const auto api = SharedFrameApiForRuntime();\n        if (!BeginSharedFrame(api, g.session, g.space, &gSharedFrame)) _exit(2);\n        CheckDeadline();\n        bool ok = false;\n        Eye& eye = g.eyes[0];\n        const bool ready = g.sessionState == XR_SESSION_STATE_READY ||\n                           g.sessionState == XR_SESSION_STATE_SYNCHRONIZED;\n        if (ready) {\n            gSharedFrame.shouldRender = true;\n            if (AcquireSharedFrameImage(api, eye.swapchain, &gSharedFrame)) {\n                ok = FrameCheck::CheckEyes(gVulkanContext,\n                    eye.vulkanImages.at(gSharedFrame.imageIndex).image,\n                    eye.vulkanFormat, eye.width, eye.height, true);\n                ok = ReleaseSharedFrameImage(api, eye.swapchain, &gSharedFrame) && ok;\n            }\n        }\n        // Never send test colours to the display.\n        gSharedFrame.shouldRender = false;\n        const int w[] = {eye.width, eye.width}, h[] = {eye.height, eye.height};\n        const auto result = EndSharedFrame(api, g.session, g.space, eye.swapchain, w, h, &gSharedFrame);\n        if (XR_FAILED(result)) _exit(2);\n        if (ready) {\n            XRLOG(\"Frame stereo check %s period=%lldns\", ok ? \"passed\" : \"failed\",\n                  (long long)gSharedFrame.frame.predictedDisplayPeriod);\n            _exit(ok ? 0 : 2);\n        }\n    }\n}\n#endif\n"
+      ],
+      [
+        1361,
+        1362,
+        "    PollEvents();\n#ifdef SRR2_STEAM_FRAME\n    CheckDeadline();\n#endif\n    if(!g.running) return false;\n"
+      ],
+      [
+        1379,
+        1379,
+        "#ifdef SRR2_STEAM_FRAME\n    submittedWorld = false;\n#endif\n"
+      ],
+      [
+        1386,
+        1386,
+        "#ifdef SRR2_STEAM_FRAME\n    if(g.frameState.predictedDisplayPeriod>0) {\n        const float hz=1.0e9f/float(g.frameState.predictedDisplayPeriod);\n        static int lastRate=0;\n        if(lastRate!=int(hz+0.5f)) {\n            lastRate=int(hz+0.5f);\n            XRLOG(\"Frame runtime %.2f Hz period=%lldns render=%d\",hz,\n                (long long)g.frameState.predictedDisplayPeriod,int(gSharedFrame.shouldRender));\n        }\n        g.refreshRate=hz;\n    }\n#endif\n"
+      ],
+      [
+        1646,
+        1648,
+        "    const bool rendered = SharOpenXR::EndSharedVulkanMultiview(gVulkanContext,\n        &gVulkanRenderSequence,present,NULL);\n    if(!rendered)\n"
+      ],
+      [
+        1650,
+        1650,
+        "#ifdef SRR2_STEAM_FRAME\n    submittedWorld = rendered && g.multiviewImageAcquired;\n    if (checkDeadline && submittedWorld && ++checkedWorldFrames == 90) {\n        Eye& eye = g.eyes[0];\n        eyesVerified = FrameCheck::CheckEyes(gVulkanContext,\n            eye.vulkanImages.at(gSharedFrame.imageIndex).image,\n            eye.vulkanFormat, eye.width, eye.height, false);\n    }\n#endif\n"
+      ],
+      [
+        2136,
+        2137,
+        "    const XrResult submitted=SharOpenXR::EndSharedFrame(SharedFrameApiForRuntime(),g.session,g.space,\n"
+      ],
+      [
+        2139,
+        2139,
+        "    if(XR_FAILED(submitted)) XRERR(\"xrEndFrame failed (%d)\",int(submitted));\n"
+      ],
+      [
+        2149,
+        2149,
+        "#ifdef SRR2_STEAM_FRAME\n    const double pipelineMs = gVulkanContext.TakePipelineBuildMilliseconds();\n    if (renderMs > 12.0 || pipelineMs > 4.0)\n        XRLOG(\"Frame slow render=%.2f pipeline=%.2f world=%d\", renderMs, pipelineMs, int(submittedWorld));\n    // An empty standby submission is not a rendered frame. Count consecutive\n    // stereo submissions separately from the runtime's nominal display rate.\n    static Uint64 start=0;\n    static unsigned pictures=0;\n    static double intervals[120] = {};\n    static Uint64 previous=0;\n    static bool world=false;\n    if (checkDeadline && checkedWorldFrames >= 600) {\n        // Lepton may tear down the app without an orderly Vulkan shutdown.\n        // Save the warmed pipelines after the measured frames have finished.\n        gVulkanContext.SavePipelineCache();\n        XRLOG(\"Frame level check worldFrames=%u stereo=%d\", checkedWorldFrames, int(eyesVerified));\n        _exit(eyesVerified ? 0 : 2);\n    }\n    if(!g.shouldRender || XR_FAILED(submitted)) {\n        start=previous=0; pictures=0;\n    } else if(!start || world != submittedWorld || (checkDeadline && checkedWorldFrames == 90)) {\n        world=submittedWorld;\n        start=previous=submitEnd;\n        pictures=0;\n    } else {\n        intervals[pictures++]=(submitEnd-previous)*1000.0/frequency;\n        previous=submitEnd;\n        if(pictures==120) {\n            std::sort(intervals, intervals+120);\n            XRLOG(\"[vr-perf] %s eyes=%dx%d refresh=%.2f submitted_fps=%.2f p95_ms=%.2f max_ms=%.2f\",\n                  world ? \"world\" : \"dual-pass\", widths[0],heights[0],g.refreshRate,\n                  pictures*frequency/(submitEnd-start),intervals[113],intervals[119]);\n            start=submitEnd; pictures=0;\n        }\n    }\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/vulkan/openxr_vulkan_context.cpp": {
+    "before": "7fd45197151cb208568a5befa9ae04ab89e093f46ab2e613a5c008810975756b",
+    "after": "78e000c795475b487db5580bf3e499f79568e858d04cd8dc621bd15bef3e5d0b",
+    "edits": [
+      [
+        17,
+        17,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#endif\n"
+      ],
+      [
+        410,
+        410,
+        "#ifdef SRR2_STEAM_FRAME\n    // The Lepton container can be replaced between Steam launches.\n    char* prefPath=SDL_strdup(SHAR_FRAME_ROOT \"/\");\n#else\n"
+      ],
+      [
+        411,
+        411,
+        "#endif\n"
+      ],
+      [
+        434,
+        434,
+        "#ifdef SRR2_STEAM_FRAME\n    if (!pipelineCacheData.empty()) {\n        VkPipelineCacheHeaderVersionOne header = {};\n        VkPhysicalDeviceProperties device = {};\n        vkGetPhysicalDeviceProperties(mPhysicalDevice, &device);\n        if (pipelineCacheData.size() >= sizeof(header))\n            std::memcpy(&header, pipelineCacheData.data(), sizeof(header));\n        if (header.headerSize != sizeof(header) ||\n            header.headerVersion != VK_PIPELINE_CACHE_HEADER_VERSION_ONE ||\n            header.vendorID != device.vendorID || header.deviceID != device.deviceID ||\n            std::memcmp(header.pipelineCacheUUID, device.pipelineCacheUUID, VK_UUID_SIZE))\n            pipelineCacheData.clear();\n    }\n#endif\n"
+      ],
+      [
+        451,
+        451,
+        "#ifdef SRR2_STEAM_FRAME\n    SDL_Log(\"Frame Vulkan cache loaded %zu bytes\", pipelineCacheInfo.initialDataSize);\n#endif\n"
+      ],
+      [
+        1950,
+        1950,
+        "#ifdef SRR2_STEAM_FRAME\n    const auto buildStart = std::chrono::steady_clock::now();\n#endif\n"
+      ],
+      [
+        1951,
+        1951,
+        "#ifdef SRR2_STEAM_FRAME\n    mPipelineBuildMs += std::chrono::duration<double, std::milli>(\n        std::chrono::steady_clock::now() - buildStart).count();\n#endif\n"
+      ],
+      [
+        2863,
+        2863,
+        "void VulkanContext::SavePipelineCache()\n{\n    if (!mPipelineCache || mPipelineCachePath.empty()) return;\n    size_t size = 0;\n    if (vkGetPipelineCacheData(mDevice, mPipelineCache, &size, nullptr) != VK_SUCCESS ||\n        !size || size >= 64u * 1024u * 1024u) return;\n    std::vector<unsigned char> data(size);\n    if (vkGetPipelineCacheData(mDevice, mPipelineCache, &size, data.data()) != VK_SUCCESS)\n        return;\n    // Keep the last complete file if Steam terminates the process during a write.\n    const std::string temp = mPipelineCachePath + \".tmp\";\n    SDL_RWops* file = SDL_RWFromFile(temp.c_str(), \"wb\");\n    if (!file) return;\n    const bool complete = SDL_RWwrite(file, data.data(), 1, size) == size;\n    if (SDL_RWclose(file) || !complete || std::rename(temp.c_str(), mPipelineCachePath.c_str())) {\n        std::remove(temp.c_str());\n        VKXR_ERROR(\"pipeline cache write failed\");\n        return;\n    }\n#ifdef SRR2_STEAM_FRAME\n    SDL_Log(\"Frame Vulkan cache saved %zu bytes\", size);\n#endif\n}\n\n"
+      ],
+      [
+        2922,
+        2941,
+        "        SavePipelineCache();\n"
+      ]
+    ],
+    "script": false
+  },
+  "code/vr/vulkan/openxr_vulkan_context.h": {
+    "before": "cc11c1f2cb28383267fb1ede0e4250c377551feb29ff6893e99b04ff345a910d",
+    "after": "7ef7616edcf3df009136cca1b793a272975dabb9a09dfeb983c08488485fe152",
+    "edits": [
+      [
+        33,
+        33,
+        "    void SavePipelineCache();\n#ifdef SRR2_STEAM_FRAME\n    double TakePipelineBuildMilliseconds()\n    {\n        const double elapsed = mPipelineBuildMs;\n        mPipelineBuildMs = 0;\n        return elapsed;\n    }\n#endif\n"
+      ],
+      [
+        266,
+        266,
+        "#ifdef SRR2_STEAM_FRAME\n    double mPipelineBuildMs = 0;\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "libs/pure3d/pddi/vulkan/vkdevice.cpp": {
+    "before": "21e96331a520860a8d9b3f144ce892bfc5e2756d15c27877f0e2e3871b182e00",
+    "after": "364995881ec6e72c5baf52dfde1a32c16398e79595b855cc90725be709d8ff5b",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#else\n#define SHAR_GAME_ROOT \"/storage/emulated/0/SimpsonsHitRun\"\n#endif\n"
+      ],
+      [
+        127,
+        128,
+        "        SHAR_GAME_ROOT \"/custom/textures/\"+filename);\n"
+      ],
+      [
+        134,
+        135,
+        "    image=LoadExternalImage(SHAR_GAME_ROOT \"/custom/textures/\"+lower);\n"
+      ],
+      [
+        165,
+        166,
+        "        SHAR_GAME_ROOT \"/custom/lightmaps/\"+filename,false);\n"
+      ]
+    ],
+    "script": false
+  },
+  "libs/radcore/src/radfile/sdl/sdldrive.cpp": {
+    "before": "4100c040b0e5a7b1e1e441439c1d30acc3760032e687cb333510ffe022aa53e6",
+    "after": "459f3cae5676480540c3dd0ea478f5ad6a54aefe5eb7b1207470ab501191efa8",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#else\n#define SHAR_GAME_ROOT \"/storage/emulated/0/SimpsonsHitRun\"\n#endif\n"
+      ],
+      [
+        319,
+        320,
+        "    strncpy(m_DrivePath, SHAR_GAME_ROOT \"/\", radFileFilenameMax);\n"
+      ],
+      [
+        910,
+        910,
+        "#ifdef SRR2_STEAM_FRAME\n    // The DVD importer stores game data in lowercase on case-sensitive ext4.\n    // Preserve the case of the mount point and persistent save names.\n    if (path.find('/', strlen(m_DrivePath)) != std::string::npos)\n        for (size_t n = strlen(m_DrivePath); n < path.size(); ++n)\n            if (path[n] >= 'A' && path[n] <= 'Z') path[n] += 'a' - 'A';\n#endif\n"
+      ]
+    ],
+    "script": false
+  },
+  "libs/radmovie/CMakeLists.txt": {
+    "before": "ceb66ec61b72452d747ee9e5a88c762ede38eb974e6fa78a552ee7832236d619",
+    "after": "c002a0e67468562224f97b015dd01b6815e95a8c11984d5cbba3b07e9d763318",
+    "edits": [
+      [
+        91,
+        92,
+        "if(ANDROID AND NOT SRR2_STEAM_FRAME)\n"
+      ],
+      [
+        124,
+        125,
+        "if(SRR2_STEAM_FRAME)\n    target_link_libraries(radmovie PRIVATE frame_movies)\nelseif(ANDROID AND NOT SRR2_USE_BINK)\n"
+      ]
+    ],
+    "script": false
+  },
+  "libs/radmovie/src/common/ffmpegmovieplayer.cpp": {
+    "before": "21a943278352ac0478c6a115f94f60ca11106b7d7f5eeadaf86dec1d5ea16f61",
+    "after": "5e1e6601f16dcce9e91a1f30e1aea182c81341c8b7e967e48737161ad0162dca",
+    "edits": [
+      [
+        0,
+        0,
+        "#ifdef SRR2_STEAM_FRAME\n#include <frame_paths.h>\n#else\n#define SHAR_GAME_ROOT \"/storage/emulated/0/SimpsonsHitRun\"\n#endif\n"
+      ],
+      [
+        277,
+        278,
+        "#ifdef SRR2_STEAM_FRAME\n    for (char& c : p) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';\n#endif\n    std::string base = SHAR_GAME_ROOT;\n"
+      ]
+    ],
+    "script": false
+  },
+  "tools/steam_frame/build.sh": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "43cc97ca6817fcc04c8fedb49f4d81b2ecca202f19d1a25ab68ac47ea8e547bb",
+    "edits": [
+      [
+        0,
+        0,
+        "#!/usr/bin/env bash\nset -euo pipefail\nroot=$(cd \"$(dirname \"$0\")/../..\" && pwd)\nwork=${1:-\"$root/android-project/app/build/frame-deps\"}\nmkdir -p \"$work\"\nwork=$(cd \"$work\" && pwd)\n: \"${ANDROID_HOME:=$HOME/Library/Android/sdk}\"\nexport ANDROID_HOME ANDROID_NDK_HOME=\"$ANDROID_HOME/ndk/27.2.12479018\"\nif [ ! -f \"$work/openxr.aar\" ]; then\n    curl -fLSs --retry 3 https://repo.maven.apache.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.1.63/openxr_loader_for_android-1.1.63.aar -o \"$work/openxr.aar\"\nfi\n(cd \"$work\"; echo '622419d2f6741c3443a3beb4779af0764318edd01830de967f24c741ebcded73  openxr.aar' | shasum -a256 -c -)\nunzip -oq \"$work/openxr.aar\" 'prefab/modules/headers/include/*' -d \"$work/xr\"\n\"$root/tools/steam_frame/ffmpeg.sh\" \"$work/ffmpeg\"\ncd \"$root/android-project\"\nargs=(--no-daemon --max-workers=2 -Dorg.gradle.jvmargs=\"-Xmx1100m -XX:ActiveProcessorCount=2\" -PframeRoot=\"$work\" :app:assembleFrame)\nif [ -n \"${GRADLE_BIN:-}\" ]; then\n    \"$GRADLE_BIN\" \"${args[@]}\"\nelse\n    bash gradlew \"${args[@]}\"\nfi\n"
+      ]
+    ],
+    "script": true
+  },
+  "tools/steam_frame/ffmpeg.sh": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "7b60eea5681ed325b4b7e62690a829c35690890b6fadcdbe666b4a9f25989206",
+    "edits": [
+      [
+        0,
+        0,
+        "#!/usr/bin/env bash\n# The Quest Gradle coordinates refer to an unpublished local Prefab. Build\n# only the demuxer and decoders needed for the DVD's .rmv files.\nset -euo pipefail\nroot=$(cd \"$(dirname \"$0\")/../..\" && pwd)\nwork=${1:?Supply an absolute build directory}\nndk=${ANDROID_NDK_HOME:-${ANDROID_HOME:?}/ndk/27.2.12479018}\ncase $(uname -s) in\n    Darwin) host=darwin-x86_64 ;;\n    Linux) host=linux-x86_64 ;;\n    *) echo \"Build on macOS or Linux (including WSL2)\" >&2; exit 1 ;;\nesac\nbin=\"$ndk/toolchains/llvm/prebuilt/$host/bin\"\ntest -x \"$bin/aarch64-linux-android30-clang\"\nmkdir -p \"$work\"\n# Some upstream checkouts have lost the execute bit on build helpers.\nif [ ! -f \"$work/src/configure\" ]; then\n    cp -R \"$root/libs/ffmpeg\" \"$work/src\"\n    chmod +x \"$work/src/configure\" \"$work/src\"/ffbuild/*.sh\nfi\ncd \"$work/src\"\nif [ ! -f ffbuild/config.mak ]; then\n    ./configure --prefix=\"$work/install\" --target-os=android --arch=aarch64 \\\n      --enable-cross-compile --cc=\"$bin/aarch64-linux-android30-clang\" \\\n      --cxx=\"$bin/aarch64-linux-android30-clang++\" --ar=\"$bin/llvm-ar\" \\\n      --ranlib=\"$bin/llvm-ranlib\" --nm=\"$bin/llvm-nm\" --strip=\"$bin/llvm-strip\" \\\n      --disable-autodetect --disable-debug --disable-programs --disable-doc \\\n      --disable-network --disable-avfilter --disable-avdevice --disable-everything \\\n      --enable-pic --enable-static --disable-shared --enable-protocol=file \\\n      --enable-demuxer=bink --enable-decoder=bink,binkaudio_dct,binkaudio_rdft \\\n      --enable-swresample --enable-swscale\nfi\nmake -j2\nmake install-libs install-headers\n"
+      ]
+    ],
+    "script": true
+  },
+  "tools/steam_frame/frame_check.h": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "f5cea8098063b93110cc04bdec1e22366c172b564b85904c822887950cc91ea5",
+    "edits": [
+      [
+        0,
+        0,
+        "#pragma once\n\n// Called after SDL is ready. Only the short, one-shot level check skips menus.\nnamespace SharOpenXR { bool StartFrameCheck(); }\n"
+      ]
+    ],
+    "script": false
+  },
+  "tools/steam_frame/frame_paths.h": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "5b5f4bad55598d5c3f27c3a14643301e857267e18a555401b3e741a45dcc57ee",
+    "edits": [
+      [
+        0,
+        0,
+        "#pragma once\n// Lepton maps Documents onto the SteamOS user's persistent Documents folder.\n#define SHAR_FRAME_ROOT \"/sdcard/Documents/SimpsonsHitRun\"\n#define SHAR_GAME_ROOT SHAR_FRAME_ROOT\n"
+      ]
+    ],
+    "script": false
+  },
+  "tools/steam_frame/frame_readback.h": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "0b4f671adb1b1f73a6c9ba315d913dbb72700afe7ed045be1af8671922700f1d",
+    "edits": [
+      [
+        0,
+        0,
+        "#pragma once\n\n#include <vr/vulkan/openxr_vulkan_context.h>\n#include <SDL.h>\n#include <array>\n#include <cstdint>\n#include <cstring>\n\n// Diagnostics only. A colour probe clears the two array layers separately.\n// In a level we sample the existing render instead. Never stall a live frame.\nnamespace FrameCheck\n{\nstruct Readback\n{\n    VkDevice device;\n    VkBuffer buffer = VK_NULL_HANDLE;\n    VkDeviceMemory memory = VK_NULL_HANDLE;\n    VkCommandPool pool = VK_NULL_HANDLE;\n\n    explicit Readback(VkDevice d) : device(d) {}\n    ~Readback()\n    {\n        vkDestroyCommandPool(device, pool, nullptr);\n        vkDestroyBuffer(device, buffer, nullptr);\n        vkFreeMemory(device, memory, nullptr);\n    }\n};\n\ninline bool CheckEyes(const SharOpenXR::VulkanContext& context, VkImage image,\n                      VkFormat format, unsigned width, unsigned height, bool clear)\n{\n    const bool bgra = format == VK_FORMAT_B8G8R8A8_SRGB || format == VK_FORMAT_B8G8R8A8_UNORM;\n    if (!bgra && format != VK_FORMAT_R8G8B8A8_SRGB && format != VK_FORMAT_R8G8B8A8_UNORM)\n        return false;\n    const VkDevice device = context.GetDevice();\n    Readback r(device);\n    constexpr unsigned rows = 64;\n    const unsigned bytes = width * rows * 4;\n    VkBufferCreateInfo buffer = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};\n    buffer.size = bytes * 2;\n    buffer.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;\n    if (vkCreateBuffer(device, &buffer, nullptr, &r.buffer) != VK_SUCCESS) return false;\n    VkMemoryRequirements requirements;\n    vkGetBufferMemoryRequirements(device, r.buffer, &requirements);\n    VkPhysicalDeviceMemoryProperties properties;\n    vkGetPhysicalDeviceMemoryProperties(context.GetPhysicalDevice(), &properties);\n    const unsigned flags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;\n    unsigned index = 0;\n    while (index < properties.memoryTypeCount &&\n           (!(requirements.memoryTypeBits & (1u << index)) ||\n            (properties.memoryTypes[index].propertyFlags & flags) != flags)) ++index;\n    if (index == properties.memoryTypeCount) return false;\n    VkMemoryAllocateInfo allocation = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};\n    allocation.allocationSize = requirements.size;\n    allocation.memoryTypeIndex = index;\n    if (vkAllocateMemory(device, &allocation, nullptr, &r.memory) != VK_SUCCESS ||\n        vkBindBufferMemory(device, r.buffer, r.memory, 0) != VK_SUCCESS) return false;\n\n    VkCommandPoolCreateInfo pool = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};\n    pool.queueFamilyIndex = context.GetQueueFamilyIndex();\n    if (vkCreateCommandPool(device, &pool, nullptr, &r.pool) != VK_SUCCESS) return false;\n    VkCommandBufferAllocateInfo commands = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};\n    commands.commandPool = r.pool;\n    commands.commandBufferCount = 1;\n    VkCommandBuffer cmd;\n    if (vkAllocateCommandBuffers(device, &commands, &cmd) != VK_SUCCESS) return false;\n    VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};\n    begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;\n    if (vkBeginCommandBuffer(cmd, &begin) != VK_SUCCESS) return false;\n    VkImageMemoryBarrier barrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};\n    barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;\n    barrier.image = image;\n    barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 2};\n    barrier.oldLayout = clear ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;\n    barrier.srcAccessMask = clear ? 0 : VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;\n    auto transition = [&](VkImageLayout layout, VkAccessFlags access) {\n        barrier.newLayout = layout;\n        barrier.dstAccessMask = access;\n        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,\n                             0, 0, nullptr, 0, nullptr, 1, &barrier);\n        barrier.oldLayout = layout;\n        barrier.srcAccessMask = access;\n    };\n    if (clear) {\n        transition(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT);\n        for (unsigned i = 0; i < 2; ++i) {\n            VkImageSubresourceRange layer = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, i, 1};\n            VkClearColorValue color = {{float(1-i), 0, float(i), 1}};\n            vkCmdClearColorImage(cmd, image, barrier.oldLayout, &color, 1, &layer);\n        }\n    }\n    transition(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT);\n    std::array<VkBufferImageCopy, 2 * rows> regions = {};\n    for (unsigned i = 0; i < regions.size(); ++i) {\n        auto& region = regions[i];\n        region.bufferOffset = i * width * 4;\n        region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, i / rows, 1};\n        region.imageOffset.y = ((i % rows) * 2 + 1) * height / (2 * rows);\n        region.imageExtent = {width, 1, 1};\n    }\n    vkCmdCopyImageToBuffer(cmd, image, barrier.oldLayout, r.buffer, regions.size(), regions.data());\n    transition(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);\n    VkMemoryBarrier host = {VK_STRUCTURE_TYPE_MEMORY_BARRIER};\n    host.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;\n    host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;\n    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0,\n                         1, &host, 0, nullptr, 0, nullptr);\n    if (vkEndCommandBuffer(cmd) != VK_SUCCESS) return false;\n    VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};\n    submit.commandBufferCount = 1;\n    submit.pCommandBuffers = &cmd;\n    if (vkQueueSubmit(context.GetQueue(), 1, &submit, VK_NULL_HANDLE) != VK_SUCCESS ||\n        vkQueueWaitIdle(context.GetQueue()) != VK_SUCCESS) return false;\n    void* mapped;\n    if (vkMapMemory(device, r.memory, 0, buffer.size, 0, &mapped) != VK_SUCCESS) return false;\n    auto left = static_cast<const uint8_t*>(mapped);\n    auto right = left + bytes;\n    unsigned mismatch = 0, different = 0, varied[2] = {};\n    for (unsigned n = 0; n < bytes; n += 4) {\n        if (std::memcmp(left+n, right+n, 3)) ++different;\n        if (std::memcmp(left+n, left, 3)) ++varied[0];\n        if (std::memcmp(right+n, right, 3)) ++varied[1];\n        if (clear && (left[n+(bgra?2:0)] != 255 || right[n+(bgra?0:2)] != 255 ||\n                      left[n+1] || right[n+1] || left[n+(bgra?0:2)] || right[n+(bgra?2:0)]))\n            ++mismatch;\n    }\n    vkUnmapMemory(device, r.memory);\n    SDL_Log(\"Frame check %s %ux%u samples=%u differing=%u varied=%u/%u wrongColors=%u\",\n            clear ? \"red/blue\" : \"world\", width, height, bytes/4, different, varied[0], varied[1], mismatch);\n    return clear ? mismatch == 0 : different && varied[0] && varied[1];\n}\n}\n"
+      ]
+    ],
+    "script": false
+  },
+  "tools/steam_frame/verify.py": {
+    "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "after": "c4d327d32d130e2bb33fe2a7d1bb9092bd4cff21b7851a19072a015f2c52bf10",
+    "edits": [
+      [
+        0,
+        0,
+        "#!/usr/bin/env python3\n\"\"\"Check a built Frame APK and optionally its SteamVR-generated input bindings.\"\"\"\nimport argparse\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport subprocess\nfrom zipfile import ZipFile\n\n\ndef require(condition, message):\n    if not condition:\n        raise SystemExit(message)\n\n\ndef check_bindings(file):\n    mapping = json.loads(file.read_text())\n    require(mapping['interaction_profile'] == '/interaction_profiles/valve/frame_controller_valve',\n            'Expected the native Frame controller profile')\n    actions = mapping['bindings']['/actions/gameplay']\n    expected = {}\n    for side, stick in [('left', 'move'), ('right', 'look')]:\n        root = f'/user/hand/{side}/input/'\n        for axis in 'xy':\n            expected[stick + '_' + axis] = (root + 'thumbstick', 'position_' + axis)\n        expected[side + '_stick_click'] = (root + 'thumbstick', 'click')\n        for control in ['trigger', 'grip']:\n            expected[side + '_' + control] = (root + control, 'pull')\n    for button, action in zip(['a', 'b', 'x', 'y', 'menu'], ['select', 'back', 'attack', 'use', 'menu']):\n        expected[action] = ('/user/hand/right/input/' + button, 'click')\n    actual = [(binding['output'], source['path'], channel)\n              for source in actions['sources'] for channel, binding in source['inputs'].items()]\n    require(sorted(actual) == sorted(('/actions/gameplay/in/' + key, *value)\n                                      for key, value in expected.items()), 'Unexpected input bindings')\n    for group, suffix, action in [('haptics', 'output/haptic', 'out/haptic'),\n                                  ('poses', 'pose/grip', 'in/hand_pose')]:\n        require(sorted((b['path'], b['output']) for b in actions[group]) ==\n                [(f'/user/hand/{side}/{suffix}', '/actions/gameplay/' + action)\n                 for side in ['left', 'right']], 'Unexpected ' + group)\n    print('SteamVR bindings match all 15 inputs, both grip poses and both haptic outputs')\n\n\ndef check_apk(apk):\n    sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Library/Android/sdk'))\n    tools = sdk / 'build-tools/35.0.0'\n    ndk = sdk / 'ndk/27.2.12479018/toolchains/llvm/prebuilt'\n    readelf = next(ndk.glob('*/bin/llvm-readelf'))\n    signature = subprocess.check_output([tools / 'apksigner', 'verify', '--verbose', apk], text=True)\n    require(re.search('^Verified using v2 .*: true$', signature, re.M), 'Missing v2 signature')\n    badging = subprocess.check_output([tools / 'aapt', 'dump', 'badging', apk], text=True)\n    for item in [\"package: name='com.simpsonsHitAndRun.vr.frame'\",\n                 \"launchable-activity: name='com.simpsonsHitAndRun.vr.SimpsonsActivity'\",\n                 \"native-code: 'arm64-v8a'\"]:\n        require(badging.count(item) == 1, 'Check manifest for ' + item)\n    require('oculus' not in badging.lower(), 'Unexpected Quest requirement')\n    libraries = {'libmain.so', 'libSDL2.so', 'libopenal.so', 'libc++_shared.so', 'libopenxr_loader.so'}\n    system = set('libEGL.so libGLESv1_CM.so libGLESv2.so libOpenSLES.so libandroid.so '\n                 'libc.so libdl.so liblog.so libm.so libvulkan.so libz.so'.split())\n    with ZipFile(apk) as archive:\n        files = archive.namelist()\n        require(not archive.testzip() and len(files) == len(set(files)), 'Corrupt or duplicate entries')\n        require({n for n in files if n.startswith('lib/')} ==\n                {'lib/arm64-v8a/' + name for name in libraries}, 'Unexpected native library set')\n        for name in files:\n            require(re.fullmatch(r'AndroidManifest\\.xml|classes\\.dex|resources\\.arsc|'\n                                 r'META-INF/(com/android/build/gradle/app-metadata\\.properties|'\n                                 r'version-control-info\\.textproto)|res/[\\w-]+\\.(webp|xml)|'\n                                 r'lib/arm64-v8a/[^/]+\\.so|assets/vr_splash\\.png|assets/touch_controls/\\w+/\\w+\\.png',\n                                 name), 'Unexpected package entry ' + name)\n            if name.startswith('assets/'):\n                original = Path(__file__).resolve().parents[2] / 'android-project/app/src/main' / name\n                require(archive.read(name) == original.read_bytes(), 'Changed asset ' + name)\n        for lib in libraries:\n            data = archive.read('lib/arm64-v8a/' + lib)\n            info = subprocess.check_output([readelf, '-hd', '-'], input=data).decode()\n            require(re.search(r'Machine:\\s+AArch64', info), 'Wrong ABI for ' + lib)\n            deps = set(re.findall(r'NEEDED.*?\\[(.*?)\\]', info))\n            require(not deps - system - libraries, f'Unexpected dependencies of {lib}: {deps}')\n    print('Verified ARM64, dependencies, launcher, v2 signature and package contents')\n    print(hashlib.sha256(apk.read_bytes()).hexdigest(), apk.name)\n\n\nif __name__ == '__main__':\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('apk', type=Path)\n    parser.add_argument('--bindings', type=Path)\n    args = parser.parse_args()\n    check_apk(args.apk)\n    if args.bindings:\n        check_bindings(args.bindings)\n"
+      ]
+    ],
+    "script": false
+  }
+}

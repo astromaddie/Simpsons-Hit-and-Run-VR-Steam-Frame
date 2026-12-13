@@ -1,0 +1,13 @@
+__pycache__/
+.DS_Store
+/source/
+/out/
+*.apk
+*.exe
+*.dll
+*.iso
+*.zip
+*.mpq
+*.pak
+*.pk4
+*.zbd
